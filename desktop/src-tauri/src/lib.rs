@@ -17,8 +17,6 @@ use tauri_plugin_notification::NotificationExt;
 
 use crate::native_command_error::{encode_native_command_error, io_failure_code};
 
-const APP_USER_MODEL_ID: &str = "com.filepilot.desktop";
-
 use crate::icon_apply::{
     apply_folder_icon,
     apply_ready_icons,
@@ -339,23 +337,24 @@ fn show_desktop_notification_when_away(app: tauri::AppHandle, title: String, bod
 }
 
 #[cfg(windows)]
-fn ensure_windows_notification_identity(_app: &App) -> Result<(), String> {
+fn ensure_windows_notification_identity(app: &App) -> Result<(), String> {
     use windows_registry::CURRENT_USER;
     use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
 
     let exe_path = std::env::current_exe()
         .map_err(|error| format!("failed to resolve current executable: {error}"))?;
+    let identifier = &app.config().identifier;
     let key = CURRENT_USER
-        .create(format!(r"SOFTWARE\Classes\AppUserModelId\{APP_USER_MODEL_ID}"))
+        .create(format!(r"SOFTWARE\Classes\AppUserModelId\{identifier}"))
         .map_err(|error| format!("failed to create AppUserModelId registry key: {error}"))?;
-    key.set_string("DisplayName", "FilePilot")
+    key.set_string("DisplayName", app.package_info().name.as_str())
         .map_err(|error| format!("failed to set notification display name: {error}"))?;
     key.set_string("IconUri", &exe_path.to_string_lossy())
         .map_err(|error| format!("failed to set notification icon uri: {error}"))?;
     key.set_string("IconBackgroundColor", "0")
         .map_err(|error| format!("failed to set notification icon background: {error}"))?;
 
-    let app_id: Vec<u16> = APP_USER_MODEL_ID.encode_utf16().chain(std::iter::once(0)).collect();
+    let app_id: Vec<u16> = identifier.encode_utf16().chain(std::iter::once(0)).collect();
     let result = unsafe { SetCurrentProcessExplicitAppUserModelID(app_id.as_ptr()) };
     if result < 0 {
         return Err(format!("failed to set process AppUserModelID: HRESULT 0x{result:08X}"));
