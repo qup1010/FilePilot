@@ -32,6 +32,16 @@ class SettingsServiceTests(unittest.TestCase):
             self.assertEqual(service.get_settings_snapshot()["global_config"]["UI_LANGUAGE"], "system")
             self.assertEqual(service.get_settings_snapshot()["global_config"]["LAUNCH_DEFAULT_LANGUAGE"], "auto")
 
+    def test_ui_language_survives_restart_independently_of_folder_preference(self):
+        for language in ("fr", "en", "zh-CN", "system"):
+            with self.subTest(language=language):
+                service = SettingsService(config_path=self.config_path, legacy_icon_config_path=self.legacy_icon_path)
+                service.update_settings({"global_config": {"UI_LANGUAGE": language, "LAUNCH_DEFAULT_LANGUAGE": "zh"}})
+                restored = SettingsService(config_path=self.config_path, legacy_icon_config_path=self.legacy_icon_path)
+                config = restored.get_settings_snapshot()["global_config"]
+                self.assertEqual(config["UI_LANGUAGE"], language)
+                self.assertEqual(config["LAUNCH_DEFAULT_LANGUAGE"], "zh")
+
     def test_existing_settings_without_ui_language_migrate_to_chinese(self):
         self.config_path.write_text(
             json.dumps({"settings_version": 2, "global_config": {"DEBUG_MODE": True}}),
@@ -60,7 +70,7 @@ class SettingsServiceTests(unittest.TestCase):
 
     def test_corrupted_ui_language_falls_back_to_chinese_and_invalid_updates_are_rejected(self):
         self.config_path.write_text(
-            json.dumps({"settings_version": 2, "global_config": {"UI_LANGUAGE": "fr"}}),
+            json.dumps({"settings_version": 2, "global_config": {"UI_LANGUAGE": "invalid"}}),
             encoding="utf-8",
         )
         service = SettingsService(
@@ -70,7 +80,7 @@ class SettingsServiceTests(unittest.TestCase):
 
         self.assertEqual(service.get_settings_snapshot()["global_config"]["UI_LANGUAGE"], "zh-CN")
         with self.assertRaisesRegex(ValueError, "UI_LANGUAGE_INVALID"):
-            service.update_settings({"global_config": {"UI_LANGUAGE": "fr"}})
+            service.update_settings({"global_config": {"UI_LANGUAGE": "invalid"}})
         with self.assertRaisesRegex(ValueError, "UI_LANGUAGE_INVALID"):
             service.update_settings({"global_config": {"UI_LANGUAGE": []}})
         self.assertEqual(service.get_settings_snapshot()["global_config"]["UI_LANGUAGE"], "zh-CN")

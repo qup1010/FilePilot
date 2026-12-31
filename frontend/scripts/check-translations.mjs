@@ -7,15 +7,6 @@ const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIRECTORY = path.resolve(SCRIPT_DIRECTORY, "..");
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/u;
 const PLACEHOLDER = /\{\{\s*-?\s*([\w.-]+)(?:\s*,\s*[^{}]*)?\s*\}\}/gu;
-const SUPPORTED_CATEGORIES = {
-  en: new Set(["zero", "one", "other"]),
-  "zh-CN": new Set(["zero", "other"]),
-};
-const REQUIRED_CATEGORIES = {
-  en: new Set(["one", "other"]),
-  "zh-CN": new Set(["other"]),
-};
-
 const DIAGNOSTIC_MAPS = [
   { file: "src/lib/user-facing-copy.ts", name: "REQUEST_ERROR_COPY_KEYS", prefix: "diagnostics.http." },
   { file: "src/lib/user-facing-copy.ts", name: "NATIVE_COMMAND_COPY_KEYS", prefix: "" },
@@ -45,6 +36,7 @@ function isRecord(value) {
 function flattenResource(value, prefix = "", entries = [], errors = [], locale = "resource") {
   if (typeof value === "string") {
     if (!prefix) errors.push(`${locale}: translation keys cannot be empty`);
+    else if (!value.trim()) errors.push(`${locale}: ${prefix} is empty`);
     else entries.push([prefix, value]);
     return { entries, errors };
   }
@@ -85,97 +77,59 @@ function sameValues(left, right) {
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
-function validatePluralGroup(key, englishEntries, chineseEntries, errors) {
-  const categoriesByLocale = new Map();
-  for (const [locale, entries] of [["en", englishEntries], ["zh-CN", chineseEntries]]) {
-    const categories = entries.map((entry) => entry.category);
-    const hasSuffix = categories.some((category) => category !== "base");
-    if (hasSuffix && categories.includes("base")) {
-      errors.push(`${locale}: ${key} mixes a base key with plural-suffixed keys`);
-    }
-    if (new Set(categories).size !== categories.length) {
-      errors.push(`${locale}: ${key} contains duplicate plural categories`);
-    }
-
-    const effectiveCategories = new Set(categories.map((category) => category === "base" ? "other" : category));
-    for (const category of effectiveCategories) {
-      if (!SUPPORTED_CATEGORIES[locale].has(category)) {
-        errors.push(`${locale}: ${key} uses unsupported plural category "${category}"`);
-      }
-    }
-    for (const required of REQUIRED_CATEGORIES[locale]) {
-      if (!effectiveCategories.has(required)) {
-        errors.push(`${locale}: ${key} is missing required plural category "${required}"`);
-      }
-    }
-    categoriesByLocale.set(locale, effectiveCategories);
+function validateCategories(key, entries, locale, required, errors) {
+  const categories = new Set(entries.map(({ category }) => category));
+  if (categories.size !== entries.length) errors.push(`${locale}: ${key} contains duplicate plural categories`);
+  if (categories.has("base") && categories.size > 1) {
+    errors.push(`${locale}: ${key} mixes a base key with plural-suffixed keys`);
   }
-
-  const englishCategories = categoriesByLocale.get("en");
-  const chineseCategories = categoriesByLocale.get("zh-CN");
-  if (englishCategories.has("zero") !== chineseCategories.has("zero")) {
-    errors.push(`${key}: the optional zero category must be present in both languages or neither`);
-  }
-
-  for (const englishEntry of englishEntries) {
-    const chineseEntry = chineseEntries.find((entry) => entry.category === englishEntry.category)
-      ?? (englishEntry.category === "zero"
-        ? undefined
-        : chineseEntries.find((entry) => entry.category === "base" || entry.category === "other"));
-    if (!chineseEntry) continue;
-    if (!sameValues(placeholderNames(englishEntry.value), placeholderNames(chineseEntry.value))) {
-      errors.push(`${key} (${englishEntry.category}): interpolation parameters differ between en and zh-CN`);
+  // A single unsuffixed entry is equivalent to "other" in single-form languages.
+  if (categories.delete("base")) categories.add("other");
+  for (const category of categories) {
+    if (category !== "zero" && !required.includes(category)) {
+      errors.push(`${locale}: ${key} uses unsupported plural category "${category}"`);
     }
   }
-
-  for (const chineseEntry of chineseEntries) {
-    if (chineseEntry.category !== "zero") continue;
-    const englishZero = englishEntries.find((entry) => entry.category === "zero");
-    if (englishZero && !sameValues(placeholderNames(chineseEntry.value), placeholderNames(englishZero.value))) {
-      errors.push(`${key} (zero): interpolation parameters differ between zh-CN and en`);
-    }
+  for (const category of required) {
+    if (!categories.has(category)) errors.push(`${locale}: ${key} is missing required plural category "${category}"`);
   }
 }
 
-export function validateLocalePair(english, chinese) {
+export function validateLocalePair(english, target, locale = "zh-CN") {
   const errors = [];
-  const flattened = {
-    en: flattenResource(english, "", [], errors, "en"),
-    "zh-CN": flattenResource(chinese, "", [], errors, "zh-CN"),
-  };
-  const groups = {
-    en: groupResourceEntries(flattened.en.entries),
-    "zh-CN": groupResourceEntries(flattened["zh-CN"].entries),
-  };
-  const allKeys = new Set([...groups.en.keys(), ...groups["zh-CN"].keys()]);
+  const source = groupResourceEntries(flattenResource(english, "", [], errors, "en").entries);
+  const translated = groupResourceEntries(flattenResource(target, "", [], errors, locale).entries);
+  const sourceForms = new Intl.PluralRules("en").resolvedOptions().pluralCategories;
+  const targetForms = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
 
-  for (const key of allKeys) {
-    const englishEntries = groups.en.get(key);
-    const chineseEntries = groups["zh-CN"].get(key);
-    if (!englishEntries) {
-      errors.push(`zh-CN: ${key} has no English translation`);
+  for (const key of new Set([...source.keys(), ...translated.keys()])) {
+    const originals = source.get(key);
+    const entries = translated.get(key);
+    if (!originals || !entries) {
+      errors.push(`${originals ? locale : "en"}: missing translation for ${key}`);
       continue;
     }
-    if (!chineseEntries) {
-      errors.push(`en: ${key} has no Simplified Chinese translation`);
-      continue;
-    }
-
-    const pluralized = [...englishEntries, ...chineseEntries].some((entry) => entry.category !== "base");
-    if (pluralized) {
-      validatePluralGroup(key, englishEntries, chineseEntries, errors);
-      continue;
-    }
-
-    if (englishEntries.length !== 1 || chineseEntries.length !== 1) {
+    const plural = [...originals, ...entries].some(({ category }) => category !== "base");
+    if (plural) {
+      validateCategories(key, originals, "en", sourceForms, errors);
+      validateCategories(key, entries, locale, targetForms, errors);
+    } else if (originals.length !== 1 || entries.length !== 1) {
       errors.push(`${key}: duplicate base translation entries`);
-      continue;
     }
-    if (!sameValues(placeholderNames(englishEntries[0].value), placeholderNames(chineseEntries[0].value))) {
-      errors.push(`${key}: interpolation parameters differ between en and zh-CN`);
+    const categories = new Set([...originals, ...entries].map(({ category }) => category));
+    for (const category of categories) {
+      if (category === "zero" && !targetForms.includes("zero") &&
+          !entries.some((entry) => entry.category === "zero")) continue;
+      const select = (forms) => forms.find((entry) => entry.category === category)
+        ?? forms.find((entry) => entry.category === "other" || entry.category === "base");
+      const original = select(originals);
+      const translation = select(entries);
+      if (original && translation && !sameValues(placeholderNames(original.value), placeholderNames(translation.value))) {
+        const label = plural ? `${key} (${category})` : key;
+        errors.push(`${label}: interpolation parameters differ between en and ${locale}`);
+      }
     }
   }
-
   return errors;
 }
 
@@ -227,7 +181,7 @@ function readStringMap(file, name) {
 }
 
 function validateDiagnosticMappings(groups, errors) {
-  const translationKeys = new Set([...groups.en.keys(), ...groups["zh-CN"].keys()]);
+  const translationKeys = new Set(groups.keys());
   for (const mapping of DIAGNOSTIC_MAPS) {
     let values;
     try {
@@ -251,22 +205,25 @@ function validateDiagnosticMappings(groups, errors) {
 
 export function checkTranslations() {
   const errors = [];
-  let english;
-  let chinese;
   try {
-    english = readLocaleFile("en");
-    chinese = readLocaleFile("zh-CN");
+    const registry = JSON.parse(fs.readFileSync(path.join(FRONTEND_DIRECTORY, "src/i18n/languages.json"), "utf8"));
+    const english = readLocaleFile("en");
+    validateDiagnosticMappings(groupResourceEntries(flattenResource(english).entries), errors);
+    for (const required of ["en", "zh-CN"]) {
+      if (!Object.hasOwn(registry, required)) errors.push(`Missing required locale: ${required}`);
+    }
+    for (const [locale, metadata] of Object.entries(registry)) {
+      if (locale === "system" || !Intl.PluralRules.supportedLocalesOf(locale).length ||
+          !metadata.name?.trim() || !Array.isArray(metadata.aliases) ||
+          !["en", "zh-CN"].includes(metadata.contentLocale) || !["en", "zh"].includes(metadata.folderLanguage)) {
+        errors.push(`Invalid language registration: ${locale}`);
+        continue;
+      }
+      if (locale !== "en") errors.push(...validateLocalePair(english, readLocaleFile(locale), locale));
+    }
   } catch (error) {
-    return [error.message];
+    errors.push(error.message);
   }
-
-  const resourceErrors = validateLocalePair(english, chinese);
-  errors.push(...resourceErrors);
-  const groups = {
-    en: groupResourceEntries(flattenResource(english).entries),
-    "zh-CN": groupResourceEntries(flattenResource(chinese).entries),
-  };
-  validateDiagnosticMappings(groups, errors);
   return errors;
 }
 

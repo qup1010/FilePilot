@@ -929,7 +929,7 @@ export default function SettingsPage() {
                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label={t("settingsPage.unsaved.categoryLabel", { category: cat.label })} />
                         ) : null}
                       </div>
-                      <p className={cn("mt-1 truncate text-[11px] leading-tight font-medium", active ? "text-primary/70" : "text-on-surface-variant/65")}>{cat.description}</p>
+                      <p className={cn("mt-1 break-words text-[11px] leading-tight font-medium", active ? "text-primary/70" : "text-on-surface-variant/65")}>{cat.description}</p>
                     </div>
                   </button>
                 );
@@ -957,7 +957,7 @@ export default function SettingsPage() {
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <item.icon className="h-3.5 w-3.5 shrink-0 text-on-surface-variant/50" />
-                      <span className="truncate text-[11px] font-semibold text-on-surface/75">{item.label}</span>
+                      <span className="break-words text-[11px] font-semibold text-on-surface/75">{item.label}</span>
                     </div>
                     {item.configured ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">

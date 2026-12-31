@@ -56,14 +56,14 @@ describe("UiLocaleProvider", () => {
     expect(localStorage.getItem(UI_LANGUAGE_STORAGE_KEY)).toBe("en");
   });
 
-  it("uses the cached preference when the settings API is unavailable", async () => {
-    localStorage.setItem(UI_LANGUAGE_STORAGE_KEY, "en");
+  it("uses the cached French preference when the settings API is unavailable", async () => {
+    localStorage.setItem(UI_LANGUAGE_STORAGE_KEY, "fr");
     getSettings.mockRejectedValue(new Error("offline"));
 
     render(<UiLocaleProvider><LocaleProbe /></UiLocaleProvider>);
 
-    expect(await screen.findByText("en|en")).toBeInTheDocument();
-    expect(document.documentElement.lang).toBe("en");
+    expect(await screen.findByText("fr|fr")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("fr");
   });
 
   it("updates the cache and html lang after a settings save succeeds", async () => {

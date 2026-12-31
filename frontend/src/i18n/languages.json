@@ -1,0 +1,5 @@
+{
+  "zh-CN": { "name": "简体中文", "aliases": ["zh"], "contentLocale": "zh-CN", "folderLanguage": "zh" },
+  "en": { "name": "English", "aliases": ["en"], "contentLocale": "en", "folderLanguage": "en" },
+  "fr": { "name": "Français", "aliases": ["fr"], "contentLocale": "en", "folderLanguage": "en" }
+}

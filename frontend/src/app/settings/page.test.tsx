@@ -457,11 +457,11 @@ describe("SettingsPage preset flow", () => {
     expect(screen.getByPlaceholderText("新目录生成位置/Review")).toBeDisabled();
   });
 
-  it("persists the selected UI language through the existing settings draft save flow", async () => {
+  it.each(["en", "fr"] as const)("saves and immediately applies the %s UI", async (locale) => {
     const user = userEvent.setup();
     currentSearchParams = new URLSearchParams("tab=system");
     const updatedSnapshot = createSnapshot();
-    updatedSnapshot.global_config.UI_LANGUAGE = "en";
+    updatedSnapshot.global_config.UI_LANGUAGE = locale;
     updateSettings.mockResolvedValueOnce(updatedSnapshot);
 
     render(
@@ -471,18 +471,19 @@ describe("SettingsPage preset flow", () => {
     );
 
     const languageSelect = await screen.findByRole("combobox", { name: "界面语言" });
-    await user.selectOptions(languageSelect, "en");
+    await user.selectOptions(languageSelect, locale);
     await user.click(await screen.findByRole("button", { name: "保存当前修改" }));
 
     await waitFor(() => {
       expect(updateSettings).toHaveBeenCalledWith(
         expect.objectContaining({
-          global_config: expect.objectContaining({ UI_LANGUAGE: "en" }),
+          global_config: expect.objectContaining({ UI_LANGUAGE: locale }),
         }),
       );
     });
-    expect(await screen.findByText("Settings saved and applied.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "About and logs" })).toBeInTheDocument();
+    await waitFor(() => expect(document.documentElement.lang).toBe(locale));
+    expect(await screen.findByText(i18n.t("settingsPage.feedback.settingsSaved"))).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: i18n.t("settingsPage.categories.system.label") })).toBeInTheDocument();
   });
 
   it("localizes the About and logs settings content in English", async () => {

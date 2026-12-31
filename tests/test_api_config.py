@@ -164,7 +164,7 @@ class ApiConfigTests(unittest.TestCase):
             "file_pilot.shared.config_manager.config_manager.service.update_settings",
             side_effect=ValueError("UI_LANGUAGE_INVALID"),
         ):
-            response = self.client.patch("/api/settings", json={"global_config": {"UI_LANGUAGE": "fr"}})
+            response = self.client.patch("/api/settings", json={"global_config": {"UI_LANGUAGE": "invalid"}})
 
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json(), {"error_code": "UI_LANGUAGE_INVALID"})

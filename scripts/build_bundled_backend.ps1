@@ -41,6 +41,7 @@ try {
         --workpath $pyinstallerWorkDir `
         --specpath $pyinstallerSpecDir `
         --add-data "${strategyCatalogPath};frontend/src/lib" `
+        --add-data "${projectRootPath}\frontend\src\i18n\languages.json;frontend/src/i18n" `
         --collect-submodules file_pilot `
         --collect-submodules uvicorn `
         --collect-submodules fastapi `

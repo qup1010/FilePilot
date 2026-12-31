@@ -1,3 +1,4 @@
+import { languageDefaults } from "@/i18n/locales";
 import type { FolderNameLanguagePreference, StrategyLanguage } from "@/types/session";
 
 export const FOLDER_NAME_LANGUAGE_OPTIONS: Array<{
@@ -20,5 +21,5 @@ export function resolveFolderNameLanguage(
   if (preference === "zh" || preference === "en") {
     return preference;
   }
-  return /^en(?:-|$)/i.test(String(uiLanguage || "").trim()) ? "en" : "zh";
+  return languageDefaults(uiLanguage).folderLanguage as StrategyLanguage;
 }

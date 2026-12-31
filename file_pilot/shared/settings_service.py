@@ -22,7 +22,8 @@ SETTINGS_FAMILIES = {TEXT_FAMILY, VISION_FAMILY, ICON_IMAGE_FAMILY, BG_REMOVAL_F
 VISION_SOURCE_SHARED_TEXT = "shared_text"
 VISION_SOURCE_SEPARATE = "separate"
 VISION_SOURCE_MODES = {VISION_SOURCE_SHARED_TEXT, VISION_SOURCE_SEPARATE}
-UI_LANGUAGE_VALUES = {"system", "zh-CN", "en"}
+_UI_REGISTRY = Path(__file__).resolve().parents[2] / "frontend" / "src" / "i18n" / "languages.json"
+UI_LANGUAGE_VALUES = {"system", *json.loads(_UI_REGISTRY.read_text(encoding="utf-8"))}
 FOLDER_NAME_LANGUAGE_VALUES = {"auto", "zh", "en"}
 
 

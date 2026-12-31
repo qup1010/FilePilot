@@ -130,7 +130,7 @@ export function useBackgroundRemoval({
       const localizedDetail = isNetworkError
         ? t("iconWorkbench.errors.cutoutNetwork")
         : localizeUserFacingError(err, t("iconWorkbench.errors.cutoutServiceUnavailable"));
-      const detail = /^en(-|$)/i.test(i18n.language) && /[\u3400-\u9fff]/.test(localizedDetail)
+      const detail = !/^zh(-|$)/i.test(i18n.language) && /[\u3400-\u9fff]/.test(localizedDetail)
         ? t("iconWorkbench.errors.cutoutServiceUnavailable")
         : localizedDetail;
       const message = t("iconWorkbench.errors.cutoutFailed", { detail });
