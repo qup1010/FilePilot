@@ -239,7 +239,7 @@ function ModuleStatusBadge({ detail, statusCode }: { detail: string; statusCode?
   return (
     <span
       className={cn(
-        "hidden md:inline-flex h-5 max-w-[160px] shrink-0 items-center gap-1.5 rounded-[6px] px-2 text-[11px] font-black leading-none",
+        "hidden md:inline-flex h-5 max-w-[180px] shrink-0 items-center gap-1.5 rounded-[6px] px-2 text-[11px] font-black leading-none",
         isSuccess
           ? "bg-emerald-500/8 text-emerald-700 ring-1 ring-emerald-500/15 dark:text-emerald-300"
           : "bg-on-surface/[0.04] text-on-surface/45 ring-1 ring-on-surface/[0.05]",
@@ -247,7 +247,7 @@ function ModuleStatusBadge({ detail, statusCode }: { detail: string; statusCode?
       title={detail}
     >
       {isSuccess ? <CheckCircle2 className="h-3 w-3" /> : <span className="h-1.5 w-1.5 rounded-full bg-current opacity-50" />}
-      <span className="min-w-0 max-w-0 overflow-hidden truncate lg:max-w-[160px]">{detail}</span>
+      <span className="hidden min-w-0 truncate @min-[340px]:inline">{detail}</span>
     </span>
   );
 }
@@ -333,8 +333,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="ml-1 h-4 w-px rounded-full bg-on-surface/12" />
           </div>
 
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden pointer-events-none">
-            <p className="min-w-0 truncate text-[14px] font-black tracking-[-0.025em] text-on-surface/88">
+          <div className="@container flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+            <p className="min-w-0 max-w-full truncate text-[14px] font-black tracking-[-0.025em] text-on-surface/88">
               {moduleCopy.title}
             </p>
             <ModuleStatusBadge detail={moduleCopy.detail} statusCode={moduleCopy.statusCode} />
@@ -348,6 +348,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-label={item.label}
+                title={item.label}
                 className={cn(
                   "relative inline-flex h-7.5 items-center gap-2 rounded-[8px] px-3 text-[12px] font-black tracking-tight transition-colors duration-200 z-10 select-none",
                   isActive
@@ -363,7 +365,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   />
                 )}
                 <item.icon className={cn("h-3.5 w-3.5 transition-colors", isActive ? "text-primary" : "text-current")} />
-                <span className="hidden lg:inline">{item.label}</span>
+                <span className="hidden xl:inline">{item.label}</span>
               </Link>
             );
           })}

@@ -8,9 +8,11 @@ describe("UI locale defaults", () => {
     expect(normalizeSavedUiLanguage("invalid")).toBe("system");
   });
 
-  it("resolves supported system languages and falls back to Simplified Chinese", () => {
+  it("resolves supported system languages and falls back to English", () => {
     expect(resolveSystemUiLocale(["en-US"])).toBe("en");
     expect(resolveSystemUiLocale(["zh-TW"])).toBe("zh-CN");
-    expect(resolveSystemUiLocale(["fr-FR"])).toBe("zh-CN");
+    expect(resolveSystemUiLocale(["fr-FR"])).toBe("fr");
+    expect(resolveSystemUiLocale(["xx", "fr_CA", "en"])).toBe("fr");
+    expect(resolveSystemUiLocale(["xx"])).toBe("en");
   });
 });

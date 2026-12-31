@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SettingsSection, ToggleSwitch } from "@/components/settings/settings-primitives";
 import { cn } from "@/lib/utils";
-import type { UiLanguagePreference } from "@/i18n/locales";
+import { UI_LANGUAGES, UI_LOCALES, type UiLanguagePreference } from "@/i18n/locales";
 import { useTranslation } from "react-i18next";
 
 export type UpdateCheckResult = {
@@ -82,8 +82,9 @@ export function SystemTab({
             className="h-9 min-w-44 rounded-[8px] border border-on-surface/10 bg-surface-container-lowest px-3 text-[12px] font-semibold text-on-surface outline-none focus:border-primary/40"
           >
             <option value="system">{t("language.system")}</option>
-            <option value="zh-CN">{t("language.zhCN")}</option>
-            <option value="en">{t("language.english")}</option>
+            {UI_LOCALES.map((locale) => (
+              <option key={locale} value={locale}>{UI_LANGUAGES[locale].name}</option>
+            ))}
           </select>
         </div>
       </div>

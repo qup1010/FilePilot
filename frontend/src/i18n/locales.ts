@@ -1,11 +1,27 @@
-export type UiLanguagePreference = "system" | "zh-CN" | "en";
-export type ResolvedUiLocale = "zh-CN" | "en";
+import languages from "./languages.json";
+
+export type ResolvedUiLocale = keyof typeof languages;
+export type UiLanguagePreference = "system" | ResolvedUiLocale;
+export const UI_LOCALES = Object.keys(languages) as ResolvedUiLocale[];
+export const UI_LANGUAGES = languages;
+
+function matchLocale(language: string): ResolvedUiLocale | undefined {
+  const tag = language.trim().toLowerCase().replaceAll("_", "-");
+  return UI_LOCALES.find((locale) => locale.toLowerCase() === tag)
+    ?? UI_LOCALES.find((locale) => languages[locale].aliases.some(
+      (alias) => tag === alias || tag.startsWith(`${alias}-`),
+    ));
+}
+
+export function languageDefaults(language?: string | null) {
+  return languages[matchLocale(language ?? "") ?? "zh-CN"];
+}
 
 export const UI_LANGUAGE_STORAGE_KEY = "filepilot-ui-language";
 export const DEFAULT_UI_LANGUAGE: UiLanguagePreference = "system";
 
 export function isUiLanguagePreference(value: unknown): value is UiLanguagePreference {
-  return value === "system" || value === "zh-CN" || value === "en";
+  return value === "system" || (typeof value === "string" && Object.hasOwn(languages, value));
 }
 
 export function resolveSystemUiLocale(languages?: readonly string[] | null): ResolvedUiLocale {
@@ -18,11 +34,10 @@ export function resolveSystemUiLocale(languages?: readonly string[] | null): Res
         : [navigator.language];
 
   for (const language of preferences) {
-    const normalized = String(language || "").trim().toLowerCase();
-    if (normalized === "en" || normalized.startsWith("en-")) return "en";
-    if (normalized === "zh" || normalized.startsWith("zh-")) return "zh-CN";
+    const locale = matchLocale(language);
+    if (locale) return locale;
   }
-  return "zh-CN";
+  return "en";
 }
 
 export function resolveUiLocale(preference: UiLanguagePreference, languages?: readonly string[] | null): ResolvedUiLocale {

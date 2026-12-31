@@ -1,16 +1,17 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import enCommon from "./resources/en/common.json";
-import zhCNCommon from "./resources/zh-CN/common.json";
+import { UI_LOCALES } from "./locales";
+
+// Webpack bundles the matching local JSON files synchronously for offline startup.
+const resources = Object.fromEntries(UI_LOCALES.map((locale) => [
+  locale, { common: require(`./resources/${locale}/common.json`) },
+]));
 
 void i18n.use(initReactI18next).init({
-  resources: {
-    "zh-CN": { common: zhCNCommon },
-    en: { common: enCommon },
-  },
+  resources,
   lng: "zh-CN",
-  fallbackLng: "zh-CN",
+  fallbackLng: "en",
   defaultNS: "common",
   interpolation: { escapeValue: false },
   returnNull: false,

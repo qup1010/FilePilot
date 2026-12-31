@@ -7,7 +7,8 @@ describe("resolveFolderNameLanguage", () => {
     expect(resolveFolderNameLanguage("auto", "en")).toBe("en");
     expect(resolveFolderNameLanguage("auto", "en-US")).toBe("en");
     expect(resolveFolderNameLanguage("auto", "zh-CN")).toBe("zh");
-    expect(resolveFolderNameLanguage("auto", "fr-FR")).toBe("zh");
+    expect(resolveFolderNameLanguage("auto", "fr-FR")).toBe("en");
+    expect(resolveFolderNameLanguage("zh", "fr")).toBe("zh");
   });
 
   it("keeps an explicit folder-name language independent of the app language", () => {

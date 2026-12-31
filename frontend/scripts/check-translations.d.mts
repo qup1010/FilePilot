@@ -1,2 +1,2 @@
-export function validateLocalePair(english: unknown, chinese: unknown): string[];
+export function validateLocalePair(english: unknown, target: unknown, locale?: string): string[];
 export function checkTranslations(): string[];
